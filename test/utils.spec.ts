@@ -1,3 +1,4 @@
+import { onion2bytes, onion32bytes } from '../src/utils.ts'
 import { expect } from 'aegir/chai'
 import { base64url } from 'multiformats/bases/base64'
 import { fromString as uint8ArrayFromString } from 'uint8arrays/from-string'
@@ -93,5 +94,13 @@ describe('utils', () => {
     expect(outcome).to.equal('u9DKgRTRiheDY13U2hHKOsqqecWTk6_4GUWRCZP4EqNA')
     const bytesOut = mb2bytes(outcome)
     expect(bytesOut).to.equalBytes(bytes)
+  })
+
+  it('rejects non-numeric and out-of-range onion ports', () => {
+    expect(() => onion2bytes('timaq4ygg2iegci7:65536')).to.throw(/Port number is not in range/)
+    expect(() => onion2bytes('timaq4ygg2iegci7:abc')).to.throw(/Port number is not in range/)
+    expect(() => onion2bytes('timaq4ygg2iegci7:80abc')).to.throw(/Port number is not in range/)
+    expect(() => onion32bytes('vww6ybal4bd7szmgncyruucpgfkqahzddi37ktceo3ah7ngmcopnpyyd:65536')).to.throw(/Port number is not in range/)
+    expect(() => onion32bytes('vww6ybal4bd7szmgncyruucpgfkqahzddi37ktceo3ah7ngmcopnpyyd:abc')).to.throw(/Port number is not in range/)
   })
 })

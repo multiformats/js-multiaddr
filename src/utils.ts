@@ -50,8 +50,8 @@ export function onion2bytes (str: string): Uint8Array<ArrayBuffer> {
   // onion port number
   const port = parseInt(addr[1], 10)
 
-  if (port < 1 || port > 65536) {
-    throw new Error('Port number is not in range(1, 65536)')
+  if (!/^\d+$/.test(addr[1]) || port < 1 || port > 65535) {
+    throw new Error('Port number is not in range(1, 65535)')
   }
 
   const portBuf = port2bytes(port)
@@ -76,8 +76,8 @@ export function onion32bytes (str: string): Uint8Array<ArrayBuffer> {
   // onion port number
   const port = parseInt(addr[1], 10)
 
-  if (port < 1 || port > 65536) {
-    throw new Error('Port number is not in range(1, 65536)')
+  if (!/^\d+$/.test(addr[1]) || port < 1 || port > 65535) {
+    throw new Error('Port number is not in range(1, 65535)')
   }
 
   const portBuf = port2bytes(port)
