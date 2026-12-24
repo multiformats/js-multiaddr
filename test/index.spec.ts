@@ -260,7 +260,7 @@ describe('variants', () => {
     dns: '/dns/example.com/tcp/443',
     dns4: '/dns4/example.com/tcp/443',
     dns6: '/dns6/example.com/tcp/443',
-    dnsaddr: '/dnsaddr/bootstrap.example.com',
+    dnsaddr: '/dnsaddr/_dnsaddr.my-host.example.com',
     'memory p2p': '/memory/test/p2p/QmcgpsyWgH8Y8ajJz1Cu72KnS5uo2Aa2LpzU7kinSupNKC'
   }
 
@@ -517,7 +517,14 @@ describe('values containing slashes', () => {
           .with.property('name', 'ValidationError')
       })
 
-      it('throws when encapsulating', () => {
+      it('throws when the slash is first or last', () => {
+        expect(() => multiaddr([component(name, '/a')])).to.throw()
+          .with.property('name', 'ValidationError')
+        expect(() => multiaddr([component(name, 'a/')])).to.throw()
+          .with.property('name', 'ValidationError')
+      })
+
+      it('throws when encapsulating bytes or components', () => {
         const ma = multiaddr('/ip4/127.0.0.1')
         const bytes = componentsToBytes([component(name, 'a/tcp/80')])
 
@@ -533,7 +540,7 @@ describe('values containing slashes', () => {
     ['unix', '/tmp/p2p.sock', '/unix/%2Ftmp%2Fp2p.sock'],
     ['http-path', '/foo/index.html', '/http-path/foo%2Findex.html']
   ]) {
-    it(`escapes them for ${name}`, () => {
+    it(`round trips ${name} values containing slashes`, () => {
       const ma = multiaddr(componentsToBytes([component(name, value)]))
 
       expect(ma.toString()).to.equal(string)

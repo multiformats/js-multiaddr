@@ -37,8 +37,9 @@ export const validatePort = validate(
 )
 
 /**
- * For values written to the string form unescaped, where a "/" would start a
- * new component. go-multiaddr also rejects these in DNS names and IPv6 zones.
+ * For protocols whose value is written to the string form without escaping,
+ * where a "/" would end the value and start a new component. go-multiaddr also
+ * rejects "/" in DNS names and IPv6 zones.
  */
 export function validateNoSlash (value: string): void {
   if (value.includes('/')) {
