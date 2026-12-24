@@ -34,6 +34,28 @@ describe('registry', () => {
     }], 'did not round trip multiaddr with custom protocol to string and back')
   })
 
+  it('should allow adding custom protocols with a size of 0', () => {
+    registry.addProtocol({ ...protocol, size: 0 })
+
+    const ma = multiaddr('/ip4/123.123.123.123/tcp/0/custom-protocol')
+
+    expect(multiaddr(ma.getComponents()).toString()).to.equal('/ip4/123.123.123.123/tcp/0/custom-protocol')
+  })
+
+  for (const size of [undefined, 0]) {
+    it(`should validate empty values for custom protocols with a size of ${size}`, () => {
+      const values: string[] = []
+      registry.addProtocol({ ...protocol, size, validate: (value) => { values.push(value) } })
+
+      multiaddr([
+        { code: protocol.code, name: protocol.name },
+        { code: protocol.code, name: protocol.name, value: '' }
+      ])
+
+      expect(values).to.deep.equal([''])
+    })
+  }
+
   it('should allow removing custom protocols', () => {
     registry.addProtocol(protocol)
     registry.removeProtocol(protocol.code)
