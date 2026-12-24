@@ -160,10 +160,10 @@ export function validate (addr: Multiaddr): void {
     .forEach(component => {
       const codec = registry.getProtocol(component.code)
 
-      if (component.value == null) {
-        return
+      if (codec.size && !component.value) {
+        throw new InvalidMultiaddrError(`Component ${codec.name} was missing value`)
+      } else if (component.value != null) {
+        codec.validate?.(component.value)
       }
-
-      codec.validate?.(component.value)
     })
 }
