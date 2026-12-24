@@ -5,7 +5,7 @@ import { fromString as uint8ArrayFromString } from 'uint8arrays/from-string'
 import { toString as uint8ArrayToString } from 'uint8arrays/to-string'
 import { InvalidMultiaddrError } from './errors.ts'
 import { registry, V } from './registry.ts'
-import type { Component } from './index.js'
+import type { Component } from './index.ts'
 import type { ProtocolCodec } from './registry.ts'
 
 export function bytesToComponents (bytes: Uint8Array): Component[] {
