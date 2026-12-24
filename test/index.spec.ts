@@ -1,8 +1,9 @@
 /* eslint max-nested-callbacks: ["error", 8] */
 import { expect } from 'aegir/chai'
 import { fromString as uint8ArrayFromString } from 'uint8arrays/from-string'
-import { multiaddr, isMultiaddr, CODE_IP4 } from '../src/index.ts'
-import type { Multiaddr } from '../src/index.ts'
+import { componentsToBytes } from '../src/components.ts'
+import { multiaddr, isMultiaddr, registry, CODE_IP4 } from '../src/index.ts'
+import type { Component, Multiaddr } from '../src/index.ts'
 
 function roundTrip (str: string): void {
   const output = str.replace('/ipfs/', '/p2p/')
@@ -256,6 +257,10 @@ describe('variants', () => {
     'p2p-webrtc-star ipfs': '/ip4/127.0.0.1/tcp/9090/ws/p2p-webrtc-star/ipfs/QmcgpsyWgH8Y8ajJz1Cu72KnS5uo2Aa2LpzU7kinSupNKC',
     'p2p-webrtc-direct': '/ip4/127.0.0.1/tcp/9090/http/p2p-webrtc-direct',
     'p2p-websocket-star': '/ip4/127.0.0.1/tcp/9090/ws/p2p-websocket-star',
+    dns: '/dns/example.com/tcp/443',
+    dns4: '/dns4/example.com/tcp/443',
+    dns6: '/dns6/example.com/tcp/443',
+    dnsaddr: '/dnsaddr/bootstrap.example.com',
     'memory p2p': '/memory/test/p2p/QmcgpsyWgH8Y8ajJz1Cu72KnS5uo2Aa2LpzU7kinSupNKC'
   }
 
@@ -491,4 +496,48 @@ describe('unknown protocols', () => {
     expect(() => multiaddr(str)).to.throw()
       .with.property('name', 'UnknownProtocolError')
   })
+})
+
+describe('values containing slashes', () => {
+  function component (name: string, value: string): Component {
+    return { code: registry.getProtocol(name).code, name, value }
+  }
+
+  for (const name of ['dns', 'dns4', 'dns6', 'dnsaddr', 'sni', 'ip6zone', 'memory']) {
+    describe(name, () => {
+      it('throws when creating from bytes', () => {
+        const bytes = componentsToBytes([component(name, 'a/tcp/80')])
+
+        expect(() => multiaddr(bytes)).to.throw()
+          .with.property('name', 'ValidationError')
+      })
+
+      it('throws when creating from components', () => {
+        expect(() => multiaddr([component(name, 'a/tcp/80')])).to.throw()
+          .with.property('name', 'ValidationError')
+      })
+
+      it('throws when encapsulating', () => {
+        const ma = multiaddr('/ip4/127.0.0.1')
+        const bytes = componentsToBytes([component(name, 'a/tcp/80')])
+
+        expect(() => ma.encapsulate(bytes)).to.throw()
+          .with.property('name', 'ValidationError')
+        expect(() => ma.encapsulate([component(name, 'a/tcp/80')])).to.throw()
+          .with.property('name', 'ValidationError')
+      })
+    })
+  }
+
+  for (const [name, value, string] of [
+    ['unix', '/tmp/p2p.sock', '/unix/%2Ftmp%2Fp2p.sock'],
+    ['http-path', '/foo/index.html', '/http-path/foo%2Findex.html']
+  ]) {
+    it(`escapes them for ${name}`, () => {
+      const ma = multiaddr(componentsToBytes([component(name, value)]))
+
+      expect(ma.toString()).to.equal(string)
+      expect(multiaddr(string).getComponents()).to.deep.equal([component(name, value)])
+    })
+  }
 })
