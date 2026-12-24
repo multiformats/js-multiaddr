@@ -35,3 +35,9 @@ export const validatePort = validate(
   positive,
   maxValue(65_535)
 )
+
+export function validateNoSlash (value: string): void {
+  if (value.includes('/')) {
+    throw new ValidationError(`Value must not contain "/", got "${value}"`)
+  }
+}
