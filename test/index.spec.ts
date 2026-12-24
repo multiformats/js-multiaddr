@@ -1,8 +1,8 @@
 /* eslint max-nested-callbacks: ["error", 8] */
 import { expect } from 'aegir/chai'
 import { fromString as uint8ArrayFromString } from 'uint8arrays/from-string'
-import { multiaddr, isMultiaddr, CODE_IP4 } from '../src/index.ts'
-import type { Multiaddr } from '../src/index.ts'
+import { multiaddr, isMultiaddr, registry, CODE_IP4 } from '../src/index.ts'
+import type { Component, Multiaddr } from '../src/index.ts'
 
 function roundTrip (str: string): void {
   const output = str.replace('/ipfs/', '/p2p/')
@@ -490,5 +490,39 @@ describe('unknown protocols', () => {
     const str = '/ip4/127.0.0.1/unknown'
     expect(() => multiaddr(str)).to.throw()
       .with.property('name', 'UnknownProtocolError')
+  })
+})
+
+describe('missing values', () => {
+  function component (name: string, value?: string): Component {
+    return { code: registry.getProtocol(name).code, name, value }
+  }
+
+  for (const name of ['ip4', 'tcp', 'dns', 'sni', 'ip6zone', 'memory', 'unix', 'http-path', 'p2p', 'certhash']) {
+    it(`throws when ${name} has no value`, () => {
+      expect(() => multiaddr([component(name)])).to.throw()
+        .with.property('name', 'InvalidMultiaddrError')
+    })
+
+    it(`throws when ${name} has an empty value`, () => {
+      expect(() => multiaddr([component(name, '')])).to.throw()
+        .with.property('name', 'InvalidMultiaddrError')
+    })
+  }
+
+  it('throws when a component between valid ones has no value', () => {
+    expect(() => multiaddr([component('ip4', '127.0.0.1'), component('tcp'), component('ws')])).to.throw()
+      .with.property('name', 'InvalidMultiaddrError')
+  })
+
+  it('throws when encapsulating a component with no value', () => {
+    const ma = multiaddr('/ip4/127.0.0.1')
+
+    expect(() => ma.encapsulate([component('tcp')])).to.throw()
+      .with.property('name', 'InvalidMultiaddrError')
+  })
+
+  it('allows protocols that take no value', () => {
+    expect(multiaddr([component('tls'), component('ws')]).toString()).to.equal('/tls/ws')
   })
 })
